@@ -41,9 +41,9 @@ form button{margin-top:6px}
 <button>Confirmer</button>
 </form>
 <div id="fin" hidden aria-live="polite">
-<p id="msg"></p>
-<a class="btn" id="wa" target="_blank" rel="noopener">Envoyer par WhatsApp</a>
-<p>Si WhatsApp ne s’ouvre pas, fais une capture d’écran et envoie-la-moi.</p>
+<img id="carte" alt="Carte du rendez-vous" style="width:100%;border-radius:16px;margin:16px 0">
+<button class="btn" id="envoi" type="button">Envoyer la carte</button>
+<p>Tu peux aussi appuyer longuement sur la carte pour l’enregistrer.</p>
 </div>
 </section>
 </main>
@@ -91,8 +91,31 @@ requestAnimationFrame(loop);
 $('f').onsubmit=e=>{
 e.preventDefault();
 const date=new Date($('d').value+'T12:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
-const t=`Oui ! Rendez-vous ${date} à ${$('h').value}.\nLieu : ${$('l').value}`;
-$('msg').textContent=t;$('wa').href='https://wa.me/?text='+encodeURIComponent(t);
+carte(date,$('h').value,$('l').value.trim());
+};
+let fichier=null;
+async function carte(date,heure,lieu){
+try{await document.fonts.load('600 100px "Dancing Script"')}catch(e){}
+const c=document.createElement('canvas');c.width=1080;c.height=1500;const k=c.getContext('2d');
+k.fillStyle='#17060d';k.fillRect(0,0,1080,1500);
+k.strokeStyle='#d81e48';k.lineWidth=6;k.strokeRect(40,40,1000,1420);
+k.textAlign='center';k.fillStyle='#ffd9df';
+k.font='600 150px "Dancing Script",cursive';k.fillText('Raïssa',540,220);
+draw();const s=Math.min(cv.width,cv.height);
+k.drawImage(cv,(cv.width-s)/2,(cv.height-s)/2,s,s,200,250,680,680);
+k.font='600 80px "Dancing Script",cursive';k.fillText('C’est un oui !',540,1020);
+k.fillStyle='#fff';k.font='44px system-ui,sans-serif';
+k.fillText(date,540,1130,940);k.fillText('à '+heure.replace(':',' h '),540,1200);
+const mots=('Lieu : '+lieu).split(/\s+/);let ligne='',y=1300;
+for(const m of mots){const essai=ligne?ligne+' '+m:m;if(ligne&&k.measureText(essai).width>920){k.fillText(ligne,540,y,920);ligne=m;y+=58}else ligne=essai;if(y>1416)break}
+if(y<=1416)k.fillText(ligne,540,y,920);
+$('carte').src=c.toDataURL('image/png');
+c.toBlob(b=>fichier=new File([b],'rendez-vous.png',{type:'image/png'}),'image/png');
 $('f').hidden=true;$('fin').hidden=false;
+}
+$('envoi').onclick=async()=>{
+if(!fichier)return;
+if(navigator.canShare&&navigator.canShare({files:[fichier]})){try{await navigator.share({files:[fichier]});return}catch(e){if(e.name==='AbortError')return}}
+const a=document.createElement('a');a.href=$('carte').src;a.download='rendez-vous.png';a.click();
 };
 </script></body></html>
