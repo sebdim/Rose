@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Une question pour Raïssa</title>
+<meta name="claude:search" content="Une invitation romantique avec un bouton Non qui s’enfuit, une rose 3D et un formulaire pour choisir la date, l’heure et le lieu d’un rendez-vous.">
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;box-sizing:border-box;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#17060d;color:#ffd9df;font:17px/1.5 system-ui,sans-serif;text-align:center;overflow-x:hidden}
+h1,h2{font-family:"Dancing Script",cursive;font-weight:600;margin:0}
+h1{font-size:clamp(56px,17vw,96px)}h2{font-size:34px}
+main{max-width:420px;margin:auto;padding:32px 20px}
+[hidden]{display:none!important}
+button,.btn{font:inherit;border:0;border-radius:40px;padding:12px 30px;cursor:pointer;text-decoration:none;display:inline-block}
+#oui,.btn,form button{background:#d81e48;color:#fff}
+#zone{position:relative;height:340px;margin-top:24px}
+#oui,#non{position:absolute;top:50%;transform:translate(-50%,-50%);transition:left .18s,top .18s,transform .25s}
+#oui{left:32%;z-index:1}
+#non{left:70%;z-index:2;background:#ffd9df;color:#4a0010}
+canvas{display:block;width:100%;height:340px;touch-action:pan-y}
+form{display:grid;gap:14px;text-align:left}
+input{display:block;width:100%;min-height:46px;margin-top:4px;padding:10px 12px;border-radius:10px;border:1px solid #8b3a4f;background:#2a0d18;color:#fff;font:inherit}
+form button{margin-top:6px}
+#msg{white-space:pre-line}
+</style></head><body>
+<main>
+<section id="q">
+<h1>Raïssa</h1>
+<h2>Veux-tu sortir avec moi ?</h2>
+<div id="zone"><button id="oui">Oui</button><button id="non">Non</button></div>
+</section>
+<section id="r" hidden>
+<h1>Raïssa</h1>
+<canvas id="c" aria-label="Rose rouge en 3D qui tourne"></canvas>
+<h2>Choisis notre rendez-vous</h2>
+<form id="f">
+<label>Date<input type="date" id="d" required></label>
+<label>Heure<input type="time" id="h" required></label>
+<label>Lieu<input type="text" id="l" placeholder="Où veux-tu aller ?" required></label>
+<button>Confirmer</button>
+</form>
+<div id="fin" hidden aria-live="polite">
+<p id="msg"></p>
+<a class="btn" id="wa" target="_blank" rel="noopener">Envoyer par WhatsApp</a>
+<p>Si WhatsApp ne s’ouvre pas, fais une capture d’écran et envoie-la-moi.</p>
+</div>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id),oui=$('oui'),non=$('non'),zone=$('zone');
+let grow=1,moved=0;
+function fuir(e){
+if(e)e.preventDefault();
+if(Date.now()-moved<200)return;moved=Date.now();
+grow=Math.min(grow+0.22,2.6);
+oui.style.transform=`translate(-50%,-50%) scale(${grow})`;
+const w=zone.clientWidth,h=zone.clientHeight,ox=oui.offsetLeft,oy=oui.offsetTop;
+let x,y,n=0;
+do{x=45+Math.random()*(w-90);y=25+Math.random()*(h-50);n++}
+while(n<60&&(Math.hypot(x-non.offsetLeft,y-non.offsetTop)<90||(Math.abs(x-ox)<oui.offsetWidth*grow/2+40&&Math.abs(y-oy)<oui.offsetHeight*grow/2+28)));
+non.style.left=x+'px';non.style.top=y+'px';
+}
+zone.addEventListener('pointermove',e=>{const b=non.getBoundingClientRect();if(Math.hypot(e.clientX-b.x-b.width/2,e.clientY-b.y-b.height/2)<80)fuir()});
+non.addEventListener('pointerdown',fuir);
+non.addEventListener('click',fuir);
+
+const cv=$('c'),g=cv.getContext('2d'),PI=Math.PI,N=480,M=16,V=[];
+for(let i=0;i<=N;i++){const t=-2*PI+17*PI*i/N,p=PI/2*Math.exp(-t/(8*PI)),m=(((3.6*t)%(2*PI))+2*PI)%(2*PI),u=1-Math.pow(1.25*Math.pow(1-m/PI,2)-0.25,2)/2,col=[];
+for(let j=0;j<=M;j++){const x=j/M,y=1.9565*x*x*Math.pow(1.2768*x-1,2)*Math.sin(p),r=u*(x*Math.sin(p)+y*Math.cos(p));col.push([r*Math.sin(t),r*Math.cos(t),u*(x*Math.cos(p)-y*Math.sin(p))])}V.push(col)}
+let az=0,drag=null,last=0,W=0,H=340;
+function draw(){
+const w=cv.clientWidth;if(w!==W){W=w;const r=Math.min(devicePixelRatio||1,2);cv.width=W*r;cv.height=H*r;g.setTransform(r,0,0,r,0,0)}
+const ca=Math.cos(az),sa=Math.sin(az),ce=Math.cos(.85),se=Math.sin(.85),S=Math.min(W,H)*.46;
+const P=V.map(c=>c.map(([x,y,z])=>{const a=x*ca-y*sa,b=x*sa+y*ca,h=z-.4;return[a,b*se+h*ce,b*ce-h*se]}));
+const Q=[];for(let i=0;i<N;i++)for(let j=0;j<M;j++){const a=P[i][j],b=P[i+1][j],c=P[i+1][j+1],d=P[i][j+1];Q.push([a,b,c,d,a[2]+b[2]+c[2]+d[2],j])}
+Q.sort((p,q)=>q[4]-p[4]);g.clearRect(0,0,W,H);
+for(const[a,b,c,d,,j]of Q){const ux=c[0]-a[0],uy=c[1]-a[1],uz=c[2]-a[2],vx=d[0]-b[0],vy=d[1]-b[1],vz=d[2]-b[2],nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,li=Math.abs((-.4*nx+.55*ny-.73*nz)/(Math.hypot(nx,ny,nz)||1));
+g.fillStyle=g.strokeStyle=`hsl(${348+j/M*6},80%,${(14+li*30+j/M*12).toFixed(0)}%)`;g.beginPath();[a,b,c,d].forEach((p,n)=>g[n?'lineTo':'moveTo'](W/2+p[0]*S,H/2-p[1]*S));g.closePath();g.fill();g.stroke()}
+}
+function loop(t){if(!drag&&t-last>50){az+=.03;last=t;draw()}requestAnimationFrame(loop)}
+cv.onpointerdown=e=>{drag=e.clientX;cv.setPointerCapture(e.pointerId)};
+cv.onpointerup=cv.onpointercancel=()=>drag=null;
+cv.onpointermove=e=>{if(drag===null)return;az+=(e.clientX-drag)*.01;drag=e.clientX;draw()};
+
+oui.onclick=()=>{
+$('q').hidden=true;$('r').hidden=false;scrollTo(0,0);
+const n=new Date();$('d').min=new Date(n-n.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+requestAnimationFrame(loop);
+};
+$('f').onsubmit=e=>{
+e.preventDefault();
+const date=new Date($('d').value+'T12:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+const t=`Oui ! Rendez-vous ${date} à ${$('h').value}.\nLieu : ${$('l').value}`;
+$('msg').textContent=t;$('wa').href='https://wa.me/?text='+encodeURIComponent(t);
+$('f').hidden=true;$('fin').hidden=false;
+};
+</script></body></html>
